@@ -48,6 +48,8 @@ test('rejects unsupported routes and methods without contacting Supabase', async
   for (const [path, method, status] of [
     ['/api/rest/v1/rooms', 'GET', 404],
     ['/api/rest/v1/rpc/create_room', 'GET', 405],
+    ['/api/rest/v1/rpc/get_room_names', 'GET', 405],
+    ['/api/rest/v1/rpc/set_room_name', 'GET', 405],
     ['/api/realtime', 'POST', 405],
   ]) {
     const response = await worker.fetch(new Request(`https://app.example${path}`, { method }), env, ctx);

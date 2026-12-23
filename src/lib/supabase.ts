@@ -10,6 +10,7 @@ export const baseSupabase: SupabaseClient = createClient(proxyUrl, proxyKey, {
 
 const pinStorageKey = (roomId: string) => `family_todo_pin_${roomId}`;
 const recentRoomsKey = 'family_todo_recent_rooms';
+export const MAX_ROOM_NAME_LENGTH = 80;
 
 export function getSavedPin(roomId: string): string {
   return localStorage.getItem(pinStorageKey(roomId)) ?? '';
@@ -36,6 +37,30 @@ export function getRecentRooms(): string[] {
 export function recordRecentRoom(roomId: string): void {
   const existing = getRecentRooms().filter((id) => id !== roomId);
   localStorage.setItem(recentRoomsKey, JSON.stringify([roomId, ...existing].slice(0, 10)));
+}
+
+export async function setRoomName(roomId: string, name: string): Promise<void> {
+  const { error } = await baseSupabase.rpc('set_room_name', {
+    target_room: roomId,
+    room_name: name,
+  });
+  if (error) throw error;
+}
+
+export async function getRoomNames(roomIds: string[]): Promise<Record<string, string>> {
+  const validRoomIds = roomIds.filter((id) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+  );
+  if (validRoomIds.length === 0) return {};
+
+  const { data, error } = await baseSupabase.rpc('get_room_names', {
+    target_rooms: validRoomIds,
+  });
+  if (error) throw error;
+
+  return Object.fromEntries(
+    (data as { room_id: string; name: string }[]).map(({ room_id, name }) => [room_id, name]),
+  );
 }
 
 const roomClients = new Map<string, SupabaseClient>();

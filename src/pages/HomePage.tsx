@@ -1,15 +1,41 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Lock, Plus, ArrowRight, Sparkles, Check, Users, Link2 } from 'lucide-react';
-import { baseSupabase, getRecentRooms, recordRecentRoom, setSavedPin } from '../lib/supabase';
+import {
+  baseSupabase,
+  getRecentRooms,
+  getRoomNames,
+  MAX_ROOM_NAME_LENGTH,
+  recordRecentRoom,
+  setRoomName,
+  setSavedPin,
+} from '../lib/supabase';
 import { getErrorMessage } from '../lib/errors';
 
 export function HomePage() {
   const navigate = useNavigate();
+  const [roomName, setRoomNameInput] = useState('');
   const [pin, setPin] = useState('');
   const [creating, setCreating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [recentRooms] = useState<string[]>(() => getRecentRooms());
+  const [recentRooms, setRecentRooms] = useState<string[]>(() => getRecentRooms());
+  const [roomNames, setRoomNames] = useState<Record<string, string>>({});
+  const [roomNamesError, setRoomNamesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getRoomNames(recentRooms).then((names) => {
+      if (active) {
+        setRoomNames(names);
+        setRoomNamesError(null);
+      }
+    }).catch((err: unknown) => {
+      if (active) setRoomNamesError(getErrorMessage(err, 'Could not load room names.'));
+    });
+    return () => {
+      active = false;
+    };
+  }, [recentRooms]);
 
   useEffect(() => {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
@@ -20,6 +46,12 @@ export function HomePage() {
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = roomName.trim();
+    if (!trimmedName) {
+      setErrorMsg('Enter a name for your room.');
+      return;
+    }
+
     setCreating(true);
     setErrorMsg(null);
 
@@ -29,8 +61,18 @@ export function HomePage() {
       });
       if (error) throw error;
       const roomId = String(data);
-      if (pin.trim()) setSavedPin(roomId, pin);
       recordRecentRoom(roomId);
+      setRecentRooms(getRecentRooms());
+      if (pin.trim()) setSavedPin(roomId, pin);
+
+      try {
+        await setRoomName(roomId, trimmedName);
+      } catch (err) {
+        setErrorMsg(`Room created, but its name could not be saved: ${getErrorMessage(err, 'Please try again.')}`);
+        return;
+      }
+
+      setRoomNames((names) => ({ ...names, [roomId]: trimmedName }));
       void navigate({ to: '/room/$roomId', params: { roomId } });
     } catch (err) {
       setErrorMsg(getErrorMessage(err, 'Failed to create room'));
@@ -71,6 +113,18 @@ export function HomePage() {
             <p className="muted">Create a room, then invite your people with a link.</p>
             <form onSubmit={handleCreateRoom} className="create-room-form">
               <label className="field">
+                <span className="field-label">Room name</span>
+                <input
+                  type="text"
+                  value={roomName}
+                  onChange={(event) => setRoomNameInput(event.target.value)}
+                  placeholder="e.g. Family chores"
+                  maxLength={MAX_ROOM_NAME_LENGTH}
+                  required
+                />
+                <span className="field-help">Choose a name everyone will recognize.</span>
+              </label>
+              <label className="field">
                 <span className="field-label">Room PIN <span className="optional">Optional</span></span>
                 <div className="input-with-icon">
                   <Lock size={16} aria-hidden="true"/>
@@ -100,6 +154,7 @@ export function HomePage() {
                 <div><span className="section-overline">PICK UP WHERE YOU LEFT OFF</span><h2>Recent rooms</h2></div>
                 <span className="count-badge">{recentRooms.length}</span>
               </div>
+              {roomNamesError && <p role="alert" className="form-error">{roomNamesError}</p>}
               <ul className="recent-list">
                 {recentRooms.map((id) => (
                   <li key={id}>
@@ -109,7 +164,7 @@ export function HomePage() {
                       className="recent-room"
                     >
                       <span className="recent-icon"><Link2 size={16}/></span>
-                      <span className="recent-details"><strong>Shared room</strong><span>{id}</span></span>
+                      <span className="recent-details"><strong>{roomNames[id] ?? 'Shared room'}</strong><span>{id}</span></span>
                       <ArrowRight size={17} aria-hidden="true"/>
                     </button>
                   </li>

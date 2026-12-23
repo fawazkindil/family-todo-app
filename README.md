@@ -22,6 +22,10 @@ The backend must provide a `todos` table and the `create_room(optional_pin)` and
 Supabase Realtime via the Worker; PIN-protected rooms poll for changes. PINs are
 stored in the browser's local storage.
 
+Apply the migrations in `supabase/migrations` to enable the included database
+permissions and shared room-name RPCs. Room names are saved in Supabase and
+shown for recently visited rooms on the homepage.
+
 Database grants alone do not secure rooms. Before applying the included
 permissions migration, verify that row-level security is enabled and that
 the database policies enforce the intended room and PIN access for every
