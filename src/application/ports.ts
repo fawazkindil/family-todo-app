@@ -12,7 +12,7 @@ export interface TodoRepository {
   listActive(roomId: string): Promise<Todo[]>;
   listArchived(roomId: string): Promise<Todo[]>;
   add(roomId: string, input: TodoInput): Promise<void>;
-  toggle(roomId: string, id: string, completed: boolean): Promise<void>;
+  toggle(roomId: string, id: string, completed: boolean, completedAt: string | null): Promise<void>;
   update(roomId: string, input: TodoUpdate): Promise<void>;
   delete(roomId: string, id: string): Promise<void>;
   archive(roomId: string, id: string): Promise<void>;

@@ -108,11 +108,11 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
     }, roomId));
   }
 
-  async toggle(roomId: string, id: string, completed: boolean): Promise<void> {
+  async toggle(roomId: string, id: string, completed: boolean, completedAt: string | null): Promise<void> {
     await parseResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ completed }),
+      body: JSON.stringify({ completed, completed_at: completedAt }),
     }, roomId));
   }
 

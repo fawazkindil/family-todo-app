@@ -18,7 +18,7 @@ type Props = {
   isLoading: boolean;
   hasError: boolean;
   isSaving: boolean;
-  onToggle: (input: { id: string; completed: boolean }) => void;
+  onToggle: (input: { id: string; completed: boolean; completedAt: string | null }) => void;
   onUpdate: (input: TodoUpdate) => Promise<void>;
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
@@ -44,9 +44,14 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
             type="button"
             aria-label={info.getValue() ? 'Mark task as not completed' : 'Mark task completed'}
             className="check-button"
-            onClick={() =>
-              onToggle({ id: info.row.original.id, completed: !info.getValue() })
-            }
+            onClick={() => {
+              const completed = !info.getValue();
+              onToggle({
+                id: info.row.original.id,
+                completed,
+                completedAt: completed ? new Date().toISOString() : null,
+              });
+            }}
           >
             {info.getValue() ? (
               <CheckCircle2 size={21} className="check-done"/>
@@ -241,10 +246,14 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
                   setEditingId(null);
                 }}
                 onCancel={() => setEditingId(null)}
-                onToggle={() => onToggle({
-                  id: row.original.id,
-                  completed: !row.original.completed,
-                })}
+                onToggle={() => {
+                  const completed = !row.original.completed;
+                  onToggle({
+                    id: row.original.id,
+                    completed,
+                    completedAt: completed ? new Date().toISOString() : null,
+                  });
+                }}
               />
             ) : (
               <tr key={row.id}>

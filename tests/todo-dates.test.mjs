@@ -7,6 +7,7 @@ import { createServer } from 'vite';
 let server;
 let TodoTable;
 let EditTodoRow;
+let SupabaseFamilyTodoRepository;
 
 before(async () => {
   server = await createServer({
@@ -17,6 +18,9 @@ before(async () => {
   });
   ({ TodoTable } = await server.ssrLoadModule('/src/components/TodoTable.tsx'));
   ({ EditTodoRow } = await server.ssrLoadModule('/src/components/EditTodoRow.tsx'));
+  ({ SupabaseFamilyTodoRepository } = await server.ssrLoadModule(
+    '/src/infrastructure/supabase/SupabaseFamilyTodoRepository.ts',
+  ));
 });
 
 after(async () => {
@@ -31,6 +35,7 @@ const todo = {
   priority: 'medium',
   due_date: null,
   completed: false,
+  completed_at: null,
   archived: false,
   archived_at: null,
   created_at: '2026-12-23T12:15:00Z',
@@ -67,11 +72,50 @@ test('shows local creation time for active and editing tasks', () => {
 });
 
 test('shows archived time or an explicit unavailable value', () => {
-  const archived = { ...todo, completed: true, archived: true, archived_at: '2026-12-23T13:30:00Z' };
+  const archived = {
+    ...todo,
+    completed: true,
+    completed_at: '2026-12-23T13:00:00Z',
+    archived: true,
+    archived_at: '2026-12-23T13:30:00Z',
+  };
   const html = renderTable(archived, 'archived');
   const expected = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
     .format(new Date(archived.archived_at));
+  const completedExpected = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+    .format(new Date(archived.completed_at));
+  assert.match(html, /Completed: <time dateTime="2026-12-23T13:00:00Z">/);
+  assert.ok(html.includes(completedExpected));
   assert.match(html, /Archived: <time dateTime="2026-12-23T13:30:00Z">/);
   assert.ok(html.includes(expected));
-  assert.match(renderTable({ ...archived, archived_at: null }, 'archived'), /Archived: Date unavailable/);
+  const unavailable = renderTable({ ...archived, completed_at: null, archived_at: null }, 'archived');
+  assert.match(unavailable, /Completed: Date unavailable/);
+  assert.match(unavailable, /Archived: Date unavailable/);
+  assert.doesNotMatch(renderTable(todo, 'all'), /Completed:/);
+});
+
+test('persists and clears the completion timestamp with the completed state', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init) => {
+    requests.push({ input, init });
+    return new Response(null, { status: 204 });
+  };
+
+  try {
+    const repository = new SupabaseFamilyTodoRepository(() => '');
+    const completedAt = '2026-12-23T13:00:00.000Z';
+    await repository.toggle('room', '1', true, completedAt);
+    await repository.toggle('room', '1', false, null);
+
+    assert.deepEqual(
+      requests.map(({ init }) => JSON.parse(init.body)),
+      [
+        { completed: true, completed_at: completedAt },
+        { completed: false, completed_at: null },
+      ],
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

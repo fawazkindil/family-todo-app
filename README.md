@@ -5,9 +5,10 @@ A React/Vite PWA for shared task rooms backed by Supabase.
 Create a room and share its link with your family. In a room, add and edit
 tasks, filter or sort the list, and mark tasks complete. The room summary
 shows the total, remaining, and completed task counts. Each task shows its
-creation date and time; archived tasks also show when they were archived.
-Dates and times use the viewer's local timezone. Restoring a task clears its
-archive date, and archiving it again records a new one.
+creation date and time; completed tasks show when they were completed, and
+archived tasks show when they were archived. Dates and times use the viewer's
+local timezone. Reopening a completed task clears its completion time.
+Restoring a task clears its archive date, and archiving it again records a new one.
 
 ## Development
 

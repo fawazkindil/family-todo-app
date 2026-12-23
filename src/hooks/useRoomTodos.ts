@@ -49,13 +49,13 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
   });
 
   const toggleTodo = useMutation({
-    mutationFn: ({ id, completed }: { id: string; completed: boolean }) =>
-      appContainer.todoUseCases.toggle(roomId, id, completed),
-    onMutate: async ({ id, completed }) => {
+    mutationFn: ({ id, completed, completedAt }: { id: string; completed: boolean; completedAt: string | null }) =>
+      appContainer.todoUseCases.toggle(roomId, id, completed, completedAt),
+    onMutate: async ({ id, completed, completedAt }) => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Todo[]>(queryKey);
       queryClient.setQueryData<Todo[]>(queryKey, (old) =>
-        (old ?? []).map((item) => (item.id === id ? { ...item, completed } : item))
+        (old ?? []).map((item) => (item.id === id ? { ...item, completed, completed_at: completedAt } : item))
       );
       return { previous };
     },

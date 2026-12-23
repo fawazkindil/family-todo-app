@@ -66,8 +66,8 @@ export class TodoUseCases {
     return this.todos.add(roomId, input);
   }
 
-  toggle(roomId: string, id: string, completed: boolean) {
-    return this.todos.toggle(roomId, id, completed);
+  toggle(roomId: string, id: string, completed: boolean, completedAt: string | null) {
+    return this.todos.toggle(roomId, id, completed, completedAt);
   }
 
   update(roomId: string, input: TodoUpdate) {
