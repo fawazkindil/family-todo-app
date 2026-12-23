@@ -56,15 +56,20 @@ test('rejects unsupported routes and methods without contacting Supabase', async
   assert.equal(upstream.mock.callCount(), 0);
 });
 
-test('fails closed for missing or non-publishable credentials', async (t) => {
+test('reports invalid runtime settings without exposing their values', async (t) => {
   t.mock.method(console, 'error', () => {});
   const upstream = t.mock.method(globalThis, 'fetch', () => {
     throw new Error('Unexpected upstream request');
   });
-  for (const invalid of [
-    { ...env, SUPABASE_ANON_KEY: '' },
-    { ...env, SUPABASE_ANON_KEY: 'sb_secret_do_not_use' },
-    { ...env, SUPABASE_URL: 'http://example.supabase.co' },
+  for (const [invalid, message] of [
+    [{ ...env, SUPABASE_URL: '' }, 'SUPABASE_URL is missing'],
+    [{ ...env, SUPABASE_ANON_KEY: '' }, 'SUPABASE_ANON_KEY is missing'],
+    [{ ...env, SUPABASE_ANON_KEY: 'sb_secret_do_not_use' }, 'must be a publishable key'],
+    [{ ...env, SUPABASE_ANON_KEY: 'sb_publishable_' }, 'must be a publishable key'],
+    [{ ...env, SUPABASE_ANON_KEY: 'sb_publishable_test_key ' }, 'without surrounding whitespace'],
+    [{ ...env, SUPABASE_URL: 'http://example.supabase.co' }, 'HTTPS project origin'],
+    [{ ...env, SUPABASE_URL: 'https://example.supabase.co/rest/v1' }, 'without a path or query'],
+    [{ ...env, SUPABASE_URL: 'not-a-url' }, 'not a valid URL'],
   ]) {
     const response = await worker.fetch(
       new Request('https://app.example/api/rest/v1/todos'),
@@ -72,6 +77,10 @@ test('fails closed for missing or non-publishable credentials', async (t) => {
       ctx,
     );
     assert.equal(response.status, 503);
+    const body = await response.text();
+    assert.ok(body.includes(message));
+    assert.equal(body.includes('sb_secret_do_not_use'), false);
+    assert.equal(body.includes(key), false);
   }
   assert.equal(upstream.mock.callCount(), 0);
 });

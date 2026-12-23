@@ -21,10 +21,19 @@ function errorResponse(message: string, status: number): Response {
   });
 }
 
-function getSupabaseUrl(env: Env): URL | null {
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY?.startsWith('sb_publishable_')) {
-    console.error('Supabase proxy requires SUPABASE_URL and a publishable SUPABASE_ANON_KEY.');
-    return null;
+function getSupabaseUrl(env: Env): { url: URL } | { error: string } {
+  if (typeof env.SUPABASE_URL !== 'string' || !env.SUPABASE_URL.trim()) {
+    return { error: 'SUPABASE_URL is missing from Worker runtime settings.' };
+  }
+  if (typeof env.SUPABASE_ANON_KEY !== 'string' || !env.SUPABASE_ANON_KEY) {
+    return { error: 'SUPABASE_ANON_KEY is missing from Worker runtime settings.' };
+  }
+  if (
+    !env.SUPABASE_ANON_KEY.startsWith('sb_publishable_') ||
+    env.SUPABASE_ANON_KEY.length === 'sb_publishable_'.length ||
+    env.SUPABASE_ANON_KEY.trim() !== env.SUPABASE_ANON_KEY
+  ) {
+    return { error: 'SUPABASE_ANON_KEY must be a publishable key without surrounding whitespace.' };
   }
 
   try {
@@ -34,13 +43,11 @@ function getSupabaseUrl(env: Env): URL | null {
       (url.protocol !== 'https:' && !(isLocal && url.protocol === 'http:')) ||
       url.username || url.password || url.pathname !== '/' || url.search || url.hash
     ) {
-      console.error('SUPABASE_URL must be an HTTPS project origin.');
-      return null;
+      return { error: 'SUPABASE_URL must be an HTTPS project origin without a path or query.' };
     }
-    return url;
+    return { url };
   } catch {
-    console.error('SUPABASE_URL is invalid.');
-    return null;
+    return { error: 'SUPABASE_URL is not a valid URL.' };
   }
 }
 
@@ -144,9 +151,12 @@ export default {
       return errorResponse('Method not allowed.', 405);
     }
 
-    const baseUrl = getSupabaseUrl(env);
-    if (!baseUrl) return errorResponse('Task service is not configured.', 503);
-    if (pathname === '/api/realtime') return realtime(request, env, baseUrl, ctx);
-    return proxyRest(request, env, baseUrl);
+    const config = getSupabaseUrl(env);
+    if ('error' in config) {
+      console.error(`Task service is not configured: ${config.error}`);
+      return errorResponse(`Task service is not configured: ${config.error}`, 503);
+    }
+    if (pathname === '/api/realtime') return realtime(request, env, config.url, ctx);
+    return proxyRest(request, env, config.url);
   },
 };

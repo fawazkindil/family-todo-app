@@ -39,6 +39,9 @@ Under the Worker's **Settings > Variables and Secrets**, add `SUPABASE_URL` as
 a runtime variable and `SUPABASE_ANON_KEY` as a runtime secret. The latter must
 be a Supabase publishable key (`sb_publishable_...`), not a service-role or
 secret key. The `VITE_SUPABASE_*` build variables are no longer needed.
+If the app reports that the task service is not configured, its error identifies
+the missing or invalid runtime setting without displaying its value. Update the
+Worker's runtime settings and select **Deploy** in Cloudflare.
 
 The Worker adds the key to allowed Supabase requests and sends realtime change
 notifications without forwarding its key to the browser. The proxy is public:
