@@ -9,14 +9,18 @@ shows the total, remaining, and completed task counts.
 ## Development
 
 1. Install dependencies with `npm install`.
-2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`.
-   The key must be a publishable/anon key, never a service-role key.
-3. Run `npm run dev`. Use `npm run lint` and `npm run build` to validate changes.
+2. Copy `.dev.vars.example` to `.dev.vars` and set `SUPABASE_URL` and
+   `SUPABASE_ANON_KEY`. Use a Supabase publishable key, never a service-role
+   or secret key. Do not commit `.dev.vars`.
+3. Run `npm run build` once to generate the static assets Wrangler needs.
+4. Run `npm run dev:api` and `npm run dev` in separate terminals. Vite proxies
+   API and realtime requests to the local Worker.
+5. Use `npm test`, `npm run lint`, and `npm run build` to validate changes.
 
 The backend must provide a `todos` table and the `create_room(optional_pin)` and
 `get_room_status(target_room)` RPCs expected by the app. Link-only rooms use
-Supabase Realtime; PIN-protected rooms poll for changes. PINs are stored in the
-browser's local storage.
+Supabase Realtime via the Worker; PIN-protected rooms poll for changes. PINs are
+stored in the browser's local storage.
 
 Database grants alone do not secure rooms. Before applying the included
 permissions migration, verify that row-level security is enabled and that
@@ -30,17 +34,22 @@ direct room links work without a `_redirects` rewrite. In Workers Builds, set:
 
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
-- Build variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 
-Set the variables under **Settings > Build > Build variables and secrets**.
-Vite embeds these values at build time; Worker runtime variables alone are not
-available to the build. The anon key is public in the resulting browser code;
-never use a service-role key. The build fails if the required values are missing.
-The Wrangler configuration preserves dashboard-managed variables and matches
-the Worker settings shown in the deployment log; review it against your
-Cloudflare settings, including routes and bindings, before deploying. It
-keeps `workers.dev` and preview URLs disabled; verify your custom domain or
-route is configured if the app needs to be publicly accessible.
+Under the Worker's **Settings > Variables and Secrets**, add `SUPABASE_URL` as
+a runtime variable and `SUPABASE_ANON_KEY` as a runtime secret. The latter must
+be a Supabase publishable key (`sb_publishable_...`), not a service-role or
+secret key. The `VITE_SUPABASE_*` build variables are no longer needed.
+
+The Worker adds the key to allowed Supabase requests and sends realtime change
+notifications without forwarding its key to the browser. The proxy is public:
+it does not replace RLS or prevent direct access with a previously exposed
+key. Configure and verify RLS and room PIN checks in Supabase; rotate previously
+exposed publishable keys if you want to stop their direct use. Apply suitable
+rate limits to the public API and realtime endpoint.
+
+The Wrangler configuration preserves dashboard-managed variables. Review your
+Cloudflare routes and bindings before deploying. It keeps `workers.dev` and
+preview URLs disabled; verify your custom domain or route is configured.
 
 ## Code structure
 

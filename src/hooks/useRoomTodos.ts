@@ -52,27 +52,41 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
   useEffect(() => {
     if (!roomId || !statusQuery.data?.exists || statusQuery.data.requiresPin) return;
 
-    const channel = client
-      .channel(`room-todos-${roomId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'todos',
-          filter: `room_id=eq.${roomId}`,
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey });
+    let active = true;
+    let socket: WebSocket;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryDelay = 1000;
+
+    function connect() {
+      const url = new URL('/api/realtime', window.location.origin);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      url.searchParams.set('room', roomId);
+      const connection = new WebSocket(url);
+      socket = connection;
+      connection.addEventListener('message', (event) => {
+        if (event.data === 'ready') retryDelay = 1000;
+        if (event.data === 'ready' || event.data === 'changed') {
+          void queryClient.invalidateQueries({ queryKey });
         }
-      )
-      .subscribe();
+      });
+      connection.addEventListener('error', () => {
+        console.error('Realtime connection failed.');
+        connection.close();
+      });
+      connection.addEventListener('close', () => {
+        if (!active) return;
+        retryTimer = setTimeout(connect, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30000);
+      });
+    }
+    connect();
 
     return () => {
-      void client.removeChannel(channel);
+      active = false;
+      clearTimeout(retryTimer);
+      socket.close();
     };
   }, [
-    client,
     queryClient,
     queryKey,
     roomId,

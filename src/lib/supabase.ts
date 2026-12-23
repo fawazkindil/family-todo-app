@@ -1,21 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const configuredUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const configuredKey =
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ??
-  (import.meta.env.VITE_SUPABASE_KEY as string | undefined);
-
-if (!configuredUrl || !configuredKey) {
-  throw new Error(
-    'Missing Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-  );
-}
-
-const supabaseUrl = configuredUrl;
-const supabaseAnonKey = configuredKey;
+const proxyUrl = new URL('/api/', window.location.origin).href;
+const proxyKey = 'sb_publishable_proxy';
 
 // Base client for RPCs that do not need a per-room PIN header
-export const baseSupabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+export const baseSupabase: SupabaseClient = createClient(proxyUrl, proxyKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
 
 const pinStorageKey = (roomId: string) => `family_todo_pin_${roomId}`;
 const recentRoomsKey = 'family_todo_recent_rooms';
@@ -57,7 +48,7 @@ export function createRoomClient(roomId: string): SupabaseClient {
 
   if (!pin) return baseSupabase;
 
-  const client = createClient(supabaseUrl, supabaseAnonKey, {
+  const client = createClient(proxyUrl, proxyKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

@@ -21,6 +21,8 @@ coverage/
 !.env.example
 !.env.*.example
 *.local
+.dev.vars*
+!.dev.vars.example
 
 # Supabase CLI local state (keep migrations and project configuration)
 supabase/.branches/
