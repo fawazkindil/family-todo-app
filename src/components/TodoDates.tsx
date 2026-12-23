@@ -1,4 +1,4 @@
-import type { Todo } from '../lib/todo';
+import type { Todo } from '../domain/todo';
 
 const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',

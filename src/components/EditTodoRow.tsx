@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, Circle, X } from 'lucide-react';
 import { getErrorMessage } from '../lib/errors';
-import type { Priority, Todo, TodoUpdate } from '../lib/todo';
+import type { Priority, Todo, TodoUpdate } from '../domain/todo';
 import { TodoDates } from './TodoDates';
 
 type Props = {

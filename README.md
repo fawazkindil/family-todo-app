@@ -67,5 +67,12 @@ Cloudflare routes and bindings before deploying.
 
 - `src/pages` coordinates the routes and room-level UI.
 - `src/components` contains the task form, table, and inline editing row.
-- `src/hooks/useRoomTodos.ts` manages Supabase queries, mutations, and cache updates.
+- `src/hooks/useRoomTodos.ts` manages React Query state and cache updates.
+- `src/domain` contains framework-independent application models.
+- `src/application` defines repository ports and room/todo use cases.
+- `src/infrastructure` adapts browser storage, realtime, and Supabase access.
+- `worker/domain` contains Worker configuration and HTTP domain types.
+- `worker/application` contains route policy and request use cases.
+- `worker/infrastructure/supabase` validates configuration and implements REST/realtime adapters.
+- `worker/presentation` contains the Cloudflare Worker entrypoint.
 - `src/lib` contains shared task types, error handling, and Supabase setup.

@@ -1,15 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Lock, Plus, ArrowRight, Sparkles, Check, Users, Link2 } from 'lucide-react';
-import {
-  baseSupabase,
-  getRecentRooms,
-  getRoomNames,
-  MAX_ROOM_NAME_LENGTH,
-  recordRecentRoom,
-  setRoomName,
-  setSavedPin,
-} from '../lib/supabase';
+import { appContainer } from '../application/container';
+import { MAX_ROOM_NAME_LENGTH } from '../infrastructure/browser/BrowserRoomStorage';
 import { getErrorMessage } from '../lib/errors';
 
 export function HomePage() {
@@ -18,13 +11,13 @@ export function HomePage() {
   const [pin, setPin] = useState('');
   const [creating, setCreating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [recentRooms, setRecentRooms] = useState<string[]>(() => getRecentRooms());
+  const [recentRooms, setRecentRooms] = useState<string[]>(() => appContainer.roomUseCases.getRecentRooms());
   const [roomNames, setRoomNames] = useState<Record<string, string>>({});
   const [roomNamesError, setRoomNamesError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    void getRoomNames(recentRooms).then((names) => {
+    void appContainer.roomUseCases.getNames(recentRooms).then((names) => {
       if (active) {
         setRoomNames(names);
         setRoomNamesError(null);
@@ -56,21 +49,8 @@ export function HomePage() {
     setErrorMsg(null);
 
     try {
-      const { data, error } = await baseSupabase.rpc('create_room', {
-        optional_pin: pin.trim() || null,
-      });
-      if (error) throw error;
-      const roomId = String(data);
-      recordRecentRoom(roomId);
-      setRecentRooms(getRecentRooms());
-      if (pin.trim()) setSavedPin(roomId, pin);
-
-      try {
-        await setRoomName(roomId, trimmedName);
-      } catch (err) {
-        setErrorMsg(`Room created, but its name could not be saved: ${getErrorMessage(err, 'Please try again.')}`);
-        return;
-      }
+      const roomId = await appContainer.roomUseCases.createRoom(trimmedName, pin);
+      setRecentRooms(appContainer.roomUseCases.getRecentRooms());
 
       setRoomNames((names) => ({ ...names, [roomId]: trimmedName }));
       void navigate({ to: '/room/$roomId', params: { roomId } });

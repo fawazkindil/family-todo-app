@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type RefObject } from 'react';
 import { Plus } from 'lucide-react';
 import { getErrorMessage } from '../lib/errors';
-import type { Priority, TodoInput } from '../lib/todo';
+import type { Priority, TodoInput } from '../domain/todo';
 
 type Props = {
   isPending: boolean;

@@ -8,7 +8,7 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import { Archive, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Circle, ClipboardList, Pencil, RotateCcw, Trash2 } from 'lucide-react';
-import type { Todo, TodoUpdate } from '../lib/todo';
+import type { Todo, TodoUpdate } from '../domain/todo';
 import { EditTodoRow } from './EditTodoRow';
 import { TodoDates } from './TodoDates';
 

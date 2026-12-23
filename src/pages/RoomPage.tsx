@@ -6,14 +6,15 @@ import { TodoForm } from '../components/TodoForm';
 import { TodoTable } from '../components/TodoTable';
 import { useRoomTodos } from '../hooks/useRoomTodos';
 import { getErrorMessage } from '../lib/errors';
-import { getRoomNames, getSavedPin, MAX_ROOM_NAME_LENGTH, recordRecentRoom, setRoomName, setSavedPin } from '../lib/supabase';
+import { appContainer } from '../application/container';
+import { MAX_ROOM_NAME_LENGTH } from '../infrastructure/browser/BrowserRoomStorage';
 
 type Filter = 'all' | 'active' | 'completed' | 'archived';
 
 export function RoomPage({ roomId }: { roomId: string }) {
   const queryClient = useQueryClient();
   const [pinVersion, setPinVersion] = useState(0);
-  const [pinInput, setPinInput] = useState(() => getSavedPin(roomId));
+  const [pinInput, setPinInput] = useState(() => appContainer.roomUseCases.getSavedPin(roomId));
   const [copied, setCopied] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [editingName, setEditingName] = useState(false);
@@ -22,7 +23,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
   const addTitleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    recordRecentRoom(roomId);
+    appContainer.roomUseCases.recordRecentRoom(roomId);
   }, [roomId]);
 
   const {
@@ -47,11 +48,11 @@ export function RoomPage({ roomId }: { roomId: string }) {
 
   const roomNameQuery = useQuery({
     queryKey: ['room-name', roomId],
-    queryFn: async () => (await getRoomNames([roomId]))[roomId] ?? null,
+    queryFn: async () => (await appContainer.roomUseCases.getNames([roomId]))[roomId] ?? null,
     enabled: status?.exists === true,
   });
   const renameRoom = useMutation({
-    mutationFn: (name: string) => setRoomName(roomId, name),
+    mutationFn: (name: string) => appContainer.roomUseCases.renameRoom(roomId, name),
     onSuccess: (_data, name) => {
       queryClient.setQueryData(['room-name', roomId], name);
       setEditingName(false);
@@ -79,7 +80,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
 
   const handleUnlockPin = (event: FormEvent) => {
     event.preventDefault();
-    setSavedPin(roomId, pinInput);
+    appContainer.roomUseCases.savePin(roomId, pinInput);
     setPinVersion((version) => version + 1);
   };
 
