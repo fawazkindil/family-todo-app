@@ -208,7 +208,8 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
         .from('todos')
         .update({ archived: true, archived_at: new Date().toISOString() })
         .eq('room_id', roomId)
-        .eq('completed', true);
+        .eq('completed', true)
+        .eq('archived', false);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -222,7 +223,8 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
         .from('todos')
         .update({ archived: true, archived_at: new Date().toISOString() })
         .eq('id', id)
-        .eq('completed', true);
+        .eq('completed', true)
+        .eq('archived', false);
       if (error) throw error;
     },
     onSuccess: () => {

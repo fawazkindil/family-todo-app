@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, CheckCircle2, Circle, X } from 'lucide-react';
 import { getErrorMessage } from '../lib/errors';
 import type { Priority, Todo, TodoUpdate } from '../lib/todo';
+import { TodoDates } from './TodoDates';
 
 type Props = {
   todo: Todo;
@@ -51,6 +52,7 @@ export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
         <td data-column="title">
           <input aria-label="Edit task title" className="edit-input" disabled={saving}
             value={title} onChange={(event) => setTitle(event.target.value)} />
+          <TodoDates todo={todo} />
         </td>
         <td data-column="assignee">
           <input aria-label="Edit task assignee" className="edit-input" disabled={saving}

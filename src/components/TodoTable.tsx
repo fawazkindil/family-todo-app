@@ -10,6 +10,7 @@ import {
 import { Archive, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Circle, ClipboardList, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { Todo, TodoUpdate } from '../lib/todo';
 import { EditTodoRow } from './EditTodoRow';
+import { TodoDates } from './TodoDates';
 
 type Props = {
   todos: Todo[];
@@ -59,9 +60,12 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
       col.accessor('title', {
         header: 'Task',
         cell: (info) => (
-          <span className={`task-title ${info.row.original.completed ? 'is-completed' : ''}`}>
-            {info.getValue()}
-          </span>
+          <>
+            <span className={`task-title ${info.row.original.completed ? 'is-completed' : ''}`}>
+              {info.getValue()}
+            </span>
+            <TodoDates todo={info.row.original} />
+          </>
         ),
       }),
       col.accessor('assignee', {
