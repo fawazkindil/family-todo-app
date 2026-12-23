@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { Check, CheckCircle2, Circle, X } from 'lucide-react';
+import { getErrorMessage } from '../lib/errors';
+import type { Priority, Todo, TodoUpdate } from '../lib/todo';
+
+type Props = {
+  todo: Todo;
+  onSave: (input: TodoUpdate) => Promise<void>;
+  onCancel: () => void;
+  onToggle: () => void;
+};
+
+export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
+  const [title, setTitle] = useState(todo.title);
+  const [assignee, setAssignee] = useState(todo.assignee ?? '');
+  const [priority, setPriority] = useState(todo.priority);
+  const [dueDate, setDueDate] = useState(todo.due_date ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    if (!title.trim() || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave({
+        id: todo.id,
+        title: title.trim(),
+        assignee: assignee.trim() || null,
+        priority,
+        due_date: dueDate || null,
+      });
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not save task. Please try again.'));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <tr className="edit-row">
+        <td data-column="completed">
+          <button type="button" aria-label={todo.completed ? 'Mark task as not completed' : 'Mark task completed'} className="check-button" onClick={onToggle}>
+            {todo.completed ? (
+              <CheckCircle2 size={21} className="check-done"/>
+            ) : (
+              <Circle size={21}/>
+            )}
+          </button>
+        </td>
+        <td data-column="title">
+          <input aria-label="Edit task title" className="edit-input" disabled={saving}
+            value={title} onChange={(event) => setTitle(event.target.value)} />
+        </td>
+        <td data-column="assignee">
+          <input aria-label="Edit task assignee" className="edit-input" disabled={saving}
+            value={assignee} onChange={(event) => setAssignee(event.target.value)} />
+        </td>
+        <td data-column="priority">
+          <select aria-label="Edit task priority" className="edit-input" value={priority} disabled={saving}
+            onChange={(event) => setPriority(event.target.value as Priority)}>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </td>
+        <td data-column="due_date">
+          <input type="date" aria-label="Edit task due date" className="edit-input" disabled={saving}
+            value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+        </td>
+        <td data-column="actions">
+          <div className="task-actions">
+            <button type="button" aria-label="Save task" disabled={!title.trim() || saving}
+              onClick={() => void save()} className="icon-button icon-button-save" title="Save task">
+              <Check size={16}/>
+            </button>
+            <button type="button" aria-label="Cancel editing" disabled={saving} onClick={onCancel}
+              className="icon-button" title="Cancel editing">
+              <X size={16}/>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {error && <tr className="edit-error-row"><td colSpan={6} role="alert" className="form-error">{error}</td></tr>}
+    </>
+  );
+}
