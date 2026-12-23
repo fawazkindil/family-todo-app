@@ -23,6 +23,25 @@ permissions migration, verify that row-level security is enabled and that
 the database policies enforce the intended room and PIN access for every
 operation. The migration does not create those policies.
 
+## Cloudflare Workers deployment
+
+The Wrangler configuration serves `dist` as a single-page application, so
+direct room links work without a `_redirects` rewrite. In Workers Builds, set:
+
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+- Build variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+
+Set the variables under **Settings > Build > Build variables and secrets**.
+Vite embeds these values at build time; Worker runtime variables alone are not
+available to the build. The anon key is public in the resulting browser code;
+never use a service-role key. The build fails if the required values are missing.
+The Wrangler configuration preserves dashboard-managed variables and matches
+the Worker settings shown in the deployment log; review it against your
+Cloudflare settings, including routes and bindings, before deploying. It
+keeps `workers.dev` and preview URLs disabled; verify your custom domain or
+route is configured if the app needs to be publicly accessible.
+
 ## Code structure
 
 - `src/pages` coordinates the routes and room-level UI.

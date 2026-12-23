@@ -13,6 +13,7 @@ dist/
 dist-ssr/
 coverage/
 *.tsbuildinfo
+.wrangler/
 
 # Local environment and configuration
 .env
