@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, Copy, ListChecks, Lock, Pencil, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Archive, Check, Copy, ListChecks, Lock, Pencil, Plus, Sparkles } from 'lucide-react';
 import { TodoForm } from '../components/TodoForm';
 import { TodoTable } from '../components/TodoTable';
 import { useRoomTodos } from '../hooks/useRoomTodos';
 import { getErrorMessage } from '../lib/errors';
 import { getRoomNames, getSavedPin, MAX_ROOM_NAME_LENGTH, recordRecentRoom, setRoomName, setSavedPin } from '../lib/supabase';
 
-type Filter = 'all' | 'active' | 'completed';
+type Filter = 'all' | 'active' | 'completed' | 'archived';
 
 export function RoomPage({ roomId }: { roomId: string }) {
   const queryClient = useQueryClient();
@@ -31,13 +31,18 @@ export function RoomPage({ roomId }: { roomId: string }) {
     statusError,
     refetchStatus,
     todos,
+    archivedTodos,
     isLoading,
+    isArchivedLoading,
     error,
     addTodo,
     toggleTodo,
     updateTodo,
     deleteTodo,
     clearCompleted,
+    archiveTodo,
+    restoreTodo,
+    deleteArchivedTodo,
   } = useRoomTodos(roomId, pinVersion);
 
   const roomNameQuery = useQuery({
@@ -54,10 +59,11 @@ export function RoomPage({ roomId }: { roomId: string }) {
   });
 
   const filteredData = useMemo(() => {
+    if (filter === 'archived') return archivedTodos;
     if (filter === 'active') return todos.filter((todo) => !todo.completed);
     if (filter === 'completed') return todos.filter((todo) => todo.completed);
     return todos;
-  }, [todos, filter]);
+  }, [todos, archivedTodos, filter]);
   const completedCount = todos.filter((todo) => todo.completed).length;
   const activeCount = todos.length - completedCount;
 
@@ -132,11 +138,12 @@ export function RoomPage({ roomId }: { roomId: string }) {
           error.message.toLowerCase().includes('permission denied'))))
   );
   const pinLocked = Boolean(status?.requiresPin && error && !permissionError);
-  const operationError = toggleTodo.error || deleteTodo.error || clearCompleted.error;
+  const operationError = toggleTodo.error || deleteTodo.error || clearCompleted.error || archiveTodo.error || restoreTodo.error || deleteArchivedTodo.error;
   const counts: Record<Filter, number> = {
     all: todos.length,
     active: activeCount,
     completed: completedCount,
+    archived: archivedTodos.length,
   };
 
   return (
@@ -269,12 +276,12 @@ export function RoomPage({ roomId }: { roomId: string }) {
                     disabled={completedCount === 0 || clearCompleted.isPending}
                     className="clear-button"
                   >
-                    Clear completed
+                    <Archive size={14}/> Archive completed
                   </button>
                 </div>
               </div>
               <div className="filter-bar" aria-label="Filter tasks">
-                {(['all', 'active', 'completed'] as const).map((value) => (
+                {(['all', 'active', 'completed', 'archived'] as const).map((value) => (
                   <button
                     key={value}
                     type="button"
@@ -282,7 +289,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
                     onClick={() => setFilter(value)}
                     className={`filter-button ${filter === value ? 'is-selected' : ''}`}
                   >
-                    {value === 'all' ? 'All' : value === 'active' ? 'To do' : 'Done'}
+                    {value === 'all' ? 'All' : value === 'active' ? 'To do' : value === 'completed' ? 'Done' : 'Archived'}
                     {!isLoading && !error && <span>{counts[value]}</span>}
                   </button>
                 ))}
@@ -290,12 +297,15 @@ export function RoomPage({ roomId }: { roomId: string }) {
               <TodoTable
                 todos={filteredData}
                 filter={filter}
-                isLoading={isLoading}
+                isLoading={filter === 'archived' ? isArchivedLoading : isLoading}
                 hasError={Boolean(error)}
                 isSaving={updateTodo.isPending}
                 onToggle={toggleTodo.mutate}
                 onUpdate={updateTodo.mutateAsync}
                 onDelete={deleteTodo.mutate}
+                onArchive={archiveTodo.mutate}
+                onRestore={restoreTodo.mutate}
+                onDeleteArchived={deleteArchivedTodo.mutate}
               />
             </section>
 

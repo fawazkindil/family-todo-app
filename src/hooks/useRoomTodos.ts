@@ -40,6 +40,7 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
         .from('todos')
         .select('*')
         .eq('room_id', roomId)
+        .eq('archived', false)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -47,6 +48,22 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
     },
     enabled: Boolean(roomId) && statusQuery.data?.exists === true,
     refetchInterval: statusQuery.data?.requiresPin ? 15000 : false,
+  });
+
+  const archivedTodosQuery = useQuery({
+    queryKey: [...queryKey, 'archived'] as const,
+    queryFn: async (): Promise<Todo[]> => {
+      const { data, error } = await client
+        .from('todos')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('archived', true)
+        .order('archived_at', { ascending: false });
+
+      if (error) throw error;
+      return (data ?? []) as Todo[];
+    },
+    enabled: Boolean(roomId) && statusQuery.data?.exists === true,
   });
 
   useEffect(() => {
@@ -189,7 +206,7 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
     mutationFn: async () => {
       const { error } = await client
         .from('todos')
-        .delete()
+        .update({ archived: true, archived_at: new Date().toISOString() })
         .eq('room_id', roomId)
         .eq('completed', true);
       if (error) throw error;
@@ -199,13 +216,58 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
     },
   });
 
+  const archiveTodo = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await client
+        .from('todos')
+        .update({ archived: true, archived_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('completed', true);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: [...queryKey, 'archived'] });
+    },
+  });
+
+  const restoreTodo = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await client
+        .from('todos')
+        .update({ archived: false, archived_at: null })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: [...queryKey, 'archived'] });
+    },
+  });
+
+  const deleteArchivedTodo = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await client
+        .from('todos')
+        .delete()
+        .eq('id', id)
+        .eq('archived', true);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...queryKey, 'archived'] });
+    },
+  });
+
   return {
     status: statusQuery.data,
     statusLoading: statusQuery.isLoading,
     statusError: statusQuery.error,
     refetchStatus: statusQuery.refetch,
     todos: todosQuery.data ?? [],
+    archivedTodos: archivedTodosQuery.data ?? [],
     isLoading: todosQuery.isLoading,
+    isArchivedLoading: archivedTodosQuery.isLoading,
     error: todosQuery.error,
     refetch: todosQuery.refetch,
     addTodo,
@@ -213,5 +275,8 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
     updateTodo,
     deleteTodo,
     clearCompleted,
+    archiveTodo,
+    restoreTodo,
+    deleteArchivedTodo,
   };
 }

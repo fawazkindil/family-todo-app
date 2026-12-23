@@ -8,6 +8,8 @@ export type Todo = {
   priority: Priority;
   due_date: string | null;
   completed: boolean;
+  archived: boolean;
+  archived_at: string | null;
   created_at: string;
 };
 

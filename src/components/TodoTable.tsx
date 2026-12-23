@@ -7,23 +7,26 @@ import {
   type SortingState,
   useReactTable,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Circle, ClipboardList, Pencil, Trash2 } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Circle, ClipboardList, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { Todo, TodoUpdate } from '../lib/todo';
 import { EditTodoRow } from './EditTodoRow';
 
 type Props = {
   todos: Todo[];
-  filter: 'all' | 'active' | 'completed';
+  filter: 'all' | 'active' | 'completed' | 'archived';
   isLoading: boolean;
   hasError: boolean;
   isSaving: boolean;
   onToggle: (input: { id: string; completed: boolean }) => void;
   onUpdate: (input: TodoUpdate) => Promise<void>;
   onDelete: (id: string) => void;
+  onArchive: (id: string) => void;
+  onRestore: (id: string) => void;
+  onDeleteArchived: (id: string) => void;
 };
 
 const col = createColumnHelper<Todo>();
-export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onToggle, onUpdate, onDelete }: Props) {
+export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onToggle, onUpdate, onDelete, onArchive, onRestore, onDeleteArchived }: Props) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -33,6 +36,9 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
         header: '',
         enableSorting: false,
         cell: (info) => (
+          filter === 'archived' ? (
+            <CheckCircle2 size={21} className="check-done"/>
+          ) : (
           <button
             type="button"
             aria-label={info.getValue() ? 'Mark task as not completed' : 'Mark task completed'}
@@ -47,6 +53,7 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
               <Circle size={21}/>
             )}
           </button>
+          )
         ),
       }),
       col.accessor('title', {
@@ -78,6 +85,29 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
         id: 'actions',
         cell: (info) => (
           <div className="task-actions">
+            {filter === 'archived' ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Restore task"
+                  onClick={() => onRestore(info.row.original.id)}
+                  className="icon-button"
+                  title="Restore task"
+                >
+                  <RotateCcw size={16}/>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete archived task"
+                  onClick={() => onDeleteArchived(info.row.original.id)}
+                  className="icon-button icon-button-danger"
+                  title="Delete permanently"
+                >
+                  <Trash2 size={16}/>
+                </button>
+              </>
+            ) : (
+              <>
             <button
               type="button"
               aria-label="Edit task"
@@ -88,6 +118,17 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
             >
               <Pencil size={16}/>
             </button>
+            {info.row.original.completed && (
+              <button
+                type="button"
+                aria-label="Archive task"
+                onClick={() => onArchive(info.row.original.id)}
+                className="icon-button"
+                title="Archive task"
+              >
+                <Archive size={16}/>
+              </button>
+            )}
             <button
               type="button"
               aria-label="Delete task"
@@ -97,11 +138,13 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
             >
               <Trash2 size={16}/>
             </button>
+              </>
+            )}
           </div>
         ),
       }),
     ],
-    [isSaving, onToggle, onDelete]
+    [filter, isSaving, onToggle, onDelete, onArchive, onRestore, onDeleteArchived]
   );
 
   // TanStack Table intentionally exposes mutable table functions.
@@ -125,9 +168,11 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
       ) : todos.length === 0 ? (
         <div className="empty-state">
           <span className="empty-icon"><ClipboardList size={23}/></span>
-          <h3>{filter === 'completed' ? 'Nothing checked off yet' : filter === 'active' ? 'All caught up' : 'A fresh start'}</h3>
+          <h3>{filter === 'archived' ? 'No archived tasks' : filter === 'completed' ? 'Nothing checked off yet' : filter === 'active' ? 'All caught up' : 'A fresh start'}</h3>
           <p>
-            {filter === 'completed'
+            {filter === 'archived'
+              ? 'Completed tasks you archive will stay here.'
+              : filter === 'completed'
               ? 'Completed tasks will find their way here.'
               : filter === 'active'
                 ? 'There are no tasks left to do right now.'
