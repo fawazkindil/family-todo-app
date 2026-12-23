@@ -50,9 +50,9 @@ key. Configure and verify RLS and room PIN checks in Supabase; rotate previously
 exposed publishable keys if you want to stop their direct use. Apply suitable
 rate limits to the public API and realtime endpoint.
 
-The Wrangler configuration preserves dashboard-managed variables. Review your
-Cloudflare routes and bindings before deploying. It keeps `workers.dev` and
-preview URLs disabled; verify your custom domain or route is configured.
+The Wrangler configuration preserves dashboard-managed variables and enables
+the app's `workers.dev` URL. Preview URLs remain disabled. Review your
+Cloudflare routes and bindings before deploying.
 
 ## Code structure
 
