@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, Check, Copy, ListChecks, Lock, Plus, Sparkles } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, Check, Copy, ListChecks, Lock, Pencil, Plus, Sparkles } from 'lucide-react';
 import { TodoForm } from '../components/TodoForm';
 import { TodoTable } from '../components/TodoTable';
 import { useRoomTodos } from '../hooks/useRoomTodos';
 import { getErrorMessage } from '../lib/errors';
-import { getSavedPin, recordRecentRoom, setSavedPin } from '../lib/supabase';
+import { getRoomNames, getSavedPin, MAX_ROOM_NAME_LENGTH, recordRecentRoom, setRoomName, setSavedPin } from '../lib/supabase';
 
 type Filter = 'all' | 'active' | 'completed';
 
 export function RoomPage({ roomId }: { roomId: string }) {
+  const queryClient = useQueryClient();
   const [pinVersion, setPinVersion] = useState(0);
   const [pinInput, setPinInput] = useState(() => getSavedPin(roomId));
   const [copied, setCopied] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const addTitleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -34,6 +39,19 @@ export function RoomPage({ roomId }: { roomId: string }) {
     deleteTodo,
     clearCompleted,
   } = useRoomTodos(roomId, pinVersion);
+
+  const roomNameQuery = useQuery({
+    queryKey: ['room-name', roomId],
+    queryFn: async () => (await getRoomNames([roomId]))[roomId] ?? null,
+    enabled: status?.exists === true,
+  });
+  const renameRoom = useMutation({
+    mutationFn: (name: string) => setRoomName(roomId, name),
+    onSuccess: (_data, name) => {
+      queryClient.setQueryData(['room-name', roomId], name);
+      setEditingName(false);
+    },
+  });
 
   const filteredData = useMemo(() => {
     if (filter === 'active') return todos.filter((todo) => !todo.completed);
@@ -57,6 +75,21 @@ export function RoomPage({ roomId }: { roomId: string }) {
     event.preventDefault();
     setSavedPin(roomId, pinInput);
     setPinVersion((version) => version + 1);
+  };
+
+  const handleRenameRoom = async (event: FormEvent) => {
+    event.preventDefault();
+    const name = nameInput.trim();
+    if (!name) {
+      setNameError('Enter a name for your room.');
+      return;
+    }
+    setNameError(null);
+    try {
+      await renameRoom.mutateAsync(name);
+    } catch (err) {
+      setNameError(getErrorMessage(err, 'Could not update the room name. Please try again.'));
+    }
   };
 
   if (statusLoading) {
@@ -113,8 +146,49 @@ export function RoomPage({ roomId }: { roomId: string }) {
       <div className="room-heading">
         <div className="room-title-group">
           <div className="eyebrow"><span className="eyebrow-dot"/> YOUR SHARED SPACE</div>
-          <h1>Let&apos;s get things <em>done.</em></h1>
+          <h1>{roomNameQuery.data || <>Let&apos;s get things <em>done.</em></>}</h1>
           <p className="room-id">ROOM <span title={roomId}>{roomId}</span></p>
+          {roomNameQuery.isError && (
+            <p role="alert" className="form-error room-name-error">
+              Couldn&apos;t load the room name: {getErrorMessage(roomNameQuery.error, 'Please try again.')}
+              {' '}<button type="button" className="room-name-retry" onClick={() => void roomNameQuery.refetch()}>Retry</button>
+            </p>
+          )}
+          {!isLoading && !error && !roomNameQuery.isPending && !roomNameQuery.isError && (
+            editingName ? (
+              <form className="room-name-form" onSubmit={(event) => void handleRenameRoom(event)}>
+                <label className="field">
+                  <span className="field-label">Room name</span>
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(event) => setNameInput(event.target.value)}
+                    maxLength={MAX_ROOM_NAME_LENGTH}
+                    disabled={renameRoom.isPending}
+                    required
+                  />
+                </label>
+                {nameError && <p role="alert" className="form-error">{nameError}</p>}
+                <div className="room-name-actions">
+                  <button type="submit" className="button button-primary" disabled={renameRoom.isPending || !nameInput.trim()}>
+                    {renameRoom.isPending ? 'Saving...' : 'Save name'}
+                  </button>
+                  <button type="button" className="button button-secondary" disabled={renameRoom.isPending}
+                    onClick={() => { setEditingName(false); setNameError(null); }}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button type="button" className="room-name-edit" onClick={() => {
+                setNameInput(roomNameQuery.data ?? '');
+                setNameError(null);
+                setEditingName(true);
+              }}>
+                <Pencil size={14} aria-hidden="true"/> Edit room name
+              </button>
+            )
+          )}
         </div>
         <button type="button" onClick={() => void handleCopyLink()} className="button button-secondary share-button">
           {copied ? <Check size={16}/> : <Copy size={16}/>}

@@ -24,7 +24,9 @@ stored in the browser's local storage.
 
 Apply the migrations in `supabase/migrations` to enable the included database
 permissions and shared room-name RPCs. Room names are saved in Supabase and
-shown for recently visited rooms on the homepage.
+shown for recently visited rooms on the homepage. You can edit a room's name
+from its room page. The current room-name RPCs allow anyone with the room ID
+to read or change its name; the room PIN does not protect room names.
 
 Database grants alone do not secure rooms. Before applying the included
 permissions migration, verify that row-level security is enabled and that
