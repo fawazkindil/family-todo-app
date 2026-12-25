@@ -58,7 +58,7 @@ function renderTable(item, filter) {
   }));
 }
 
-test('shows local creation time for active and editing tasks', () => {
+test('includes local creation time in task details and editing', () => {
   const expected = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
     .format(new Date(todo.created_at));
   const html = renderTable(todo, 'all');
@@ -72,7 +72,7 @@ test('shows local creation time for active and editing tasks', () => {
   assert.ok(edit.includes(expected));
 });
 
-test('shows archived time or an explicit unavailable value', () => {
+test('includes archived time or an explicit unavailable value in details', () => {
   const archived = {
     ...todo,
     completed: true,
@@ -103,7 +103,12 @@ test('shows remarks and editing controls in every task state', () => {
   ]) {
     const withRemark = { ...item, remark: 'First line\nSecond line' };
     const html = renderTable(withRemark, filter);
+    assert.match(html, /<details class="task-details"><summary>/);
+    assert.match(html, /class="task-remark-preview">First line\nSecond line<\/span>/);
     assert.match(html, /class="task-remark">First line\nSecond line<\/p>/);
+    assert.match(html, /<dt>Assignee<\/dt>/);
+    assert.match(html, /<dt>Priority<\/dt>/);
+    assert.match(html, /<dt>Due<\/dt>/);
     assert.match(html, /aria-label="Edit task"/);
     const edit = renderToStaticMarkup(React.createElement(EditTodoRow, {
       todo: withRemark, onSave() {}, onCancel() {}, onToggle() {},

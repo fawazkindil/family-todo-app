@@ -54,23 +54,28 @@ export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
             value={title} onChange={(event) => setTitle(event.target.value)} />
           <textarea aria-label="Edit task remark" className="edit-input edit-remark" rows={2} disabled={saving}
             placeholder="Add a note" value={remark} onChange={(event) => setRemark(event.target.value)} />
+          <div className="edit-fields">
+            <label>
+              <span>Assignee</span>
+              <input aria-label="Edit task assignee" className="edit-input" disabled={saving}
+                value={assignee} onChange={(event) => setAssignee(event.target.value)} />
+            </label>
+            <label>
+              <span>Priority</span>
+              <select aria-label="Edit task priority" className="edit-input" value={priority} disabled={saving}
+                onChange={(event) => setPriority(event.target.value as Priority)}>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label>
+              <span>Due date</span>
+              <input type="date" aria-label="Edit task due date" className="edit-input" disabled={saving}
+                value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+            </label>
+          </div>
           <TodoDates todo={todo} />
-        </td>
-        <td data-column="assignee">
-          <input aria-label="Edit task assignee" className="edit-input" disabled={saving}
-            value={assignee} onChange={(event) => setAssignee(event.target.value)} />
-        </td>
-        <td data-column="priority">
-          <select aria-label="Edit task priority" className="edit-input" value={priority} disabled={saving}
-            onChange={(event) => setPriority(event.target.value as Priority)}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
-        </td>
-        <td data-column="due_date">
-          <input type="date" aria-label="Edit task due date" className="edit-input" disabled={saving}
-            value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </td>
         <td data-column="actions">
           <div className="task-actions">
@@ -85,7 +90,7 @@ export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
           </div>
         </td>
       </tr>
-      {error && <tr className="edit-error-row"><td colSpan={6} role="alert" className="form-error">{error}</td></tr>}
+      {error && <tr className="edit-error-row"><td colSpan={3} role="alert" className="form-error">{error}</td></tr>}
     </>
   );
 }
