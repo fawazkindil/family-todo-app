@@ -107,7 +107,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
-      room_id: roomId, title: input.title, assignee: input.assignee,
+      room_id: roomId, title: input.title, remark: input.remark, assignee: input.assignee,
       priority: input.priority, due_date: input.due_date,
       }),
     }, roomId));
@@ -126,7 +126,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
-        title: input.title, assignee: input.assignee, priority: input.priority, due_date: input.due_date,
+        title: input.title, remark: input.remark, assignee: input.assignee, priority: input.priority, due_date: input.due_date,
       }),
     }, roomId));
   }

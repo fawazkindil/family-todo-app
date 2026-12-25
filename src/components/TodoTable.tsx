@@ -69,6 +69,7 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
             <span className={`task-title ${info.row.original.completed ? 'is-completed' : ''}`}>
               {info.getValue()}
             </span>
+            {info.row.original.remark && <p className="task-remark">{info.row.original.remark}</p>}
             <TodoDates todo={info.row.original} />
           </>
         ),
@@ -94,6 +95,16 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
         id: 'actions',
         cell: (info) => (
           <div className="task-actions">
+            <button
+              type="button"
+              aria-label="Edit task"
+              disabled={isSaving}
+              onClick={() => setEditingId(info.row.original.id)}
+              className="icon-button"
+              title="Edit task"
+            >
+              <Pencil size={16}/>
+            </button>
             {filter === 'archived' ? (
               <>
                 <button
@@ -117,16 +128,6 @@ export function TodoTable({ todos, filter, isLoading, hasError, isSaving, onTogg
               </>
             ) : (
               <>
-            <button
-              type="button"
-              aria-label="Edit task"
-              disabled={isSaving}
-              onClick={() => setEditingId(info.row.original.id)}
-              className="icon-button"
-              title="Edit task"
-            >
-              <Pencil size={16}/>
-            </button>
             {info.row.original.completed && (
               <button
                 type="button"

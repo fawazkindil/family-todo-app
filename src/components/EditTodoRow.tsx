@@ -13,6 +13,7 @@ type Props = {
 
 export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
   const [title, setTitle] = useState(todo.title);
+  const [remark, setRemark] = useState(todo.remark ?? '');
   const [assignee, setAssignee] = useState(todo.assignee ?? '');
   const [priority, setPriority] = useState(todo.priority);
   const [dueDate, setDueDate] = useState(todo.due_date ?? '');
@@ -27,6 +28,7 @@ export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
       await onSave({
         id: todo.id,
         title: title.trim(),
+        remark: remark.trim() || null,
         assignee: assignee.trim() || null,
         priority,
         due_date: dueDate || null,
@@ -41,17 +43,17 @@ export function EditTodoRow({ todo, onSave, onCancel, onToggle }: Props) {
     <>
       <tr className="edit-row">
         <td data-column="completed">
-          <button type="button" aria-label={todo.completed ? 'Mark task as not completed' : 'Mark task completed'} className="check-button" onClick={onToggle}>
-            {todo.completed ? (
-              <CheckCircle2 size={21} className="check-done"/>
-            ) : (
-              <Circle size={21}/>
-            )}
-          </button>
+          {todo.archived ? <CheckCircle2 size={21} className="check-done"/> : (
+            <button type="button" aria-label={todo.completed ? 'Mark task as not completed' : 'Mark task completed'} className="check-button" onClick={onToggle} disabled={saving}>
+              {todo.completed ? <CheckCircle2 size={21} className="check-done"/> : <Circle size={21}/>}
+            </button>
+          )}
         </td>
         <td data-column="title">
           <input aria-label="Edit task title" className="edit-input" disabled={saving}
             value={title} onChange={(event) => setTitle(event.target.value)} />
+          <textarea aria-label="Edit task remark" className="edit-input edit-remark" rows={2} disabled={saving}
+            placeholder="Add a note" value={remark} onChange={(event) => setRemark(event.target.value)} />
           <TodoDates todo={todo} />
         </td>
         <td data-column="assignee">

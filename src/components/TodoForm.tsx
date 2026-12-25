@@ -11,6 +11,7 @@ type Props = {
 
 export function TodoForm({ isPending, onAdd, inputRef }: Props) {
   const [title, setTitle] = useState('');
+  const [remark, setRemark] = useState('');
   const [assignee, setAssignee] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
   const [dueDate, setDueDate] = useState('');
@@ -23,11 +24,13 @@ export function TodoForm({ isPending, onAdd, inputRef }: Props) {
     try {
       await onAdd({
         title: title.trim(),
+        remark: remark.trim() || null,
         assignee: assignee.trim() || null,
         priority,
         due_date: dueDate || null,
       });
       setTitle('');
+      setRemark('');
       setAssignee('');
       setDueDate('');
     } catch (err) {
@@ -45,6 +48,16 @@ export function TodoForm({ isPending, onAdd, inputRef }: Props) {
           disabled={isPending}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
+        />
+      </label>
+      <label className="field">
+        <span className="field-label">Remark <span className="optional">Optional</span></span>
+        <textarea
+          placeholder="Add a note"
+          rows={2}
+          disabled={isPending}
+          value={remark}
+          onChange={(event) => setRemark(event.target.value)}
         />
       </label>
       <label className="field">

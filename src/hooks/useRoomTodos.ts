@@ -73,25 +73,32 @@ export function useRoomTodos(roomId: string, pinVersion: number) {
     mutationFn: (input: TodoUpdate) => appContainer.todoUseCases.update(roomId, input),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey });
+      const archivedKey = [...queryKey, 'archived'] as const;
       const previous = queryClient.getQueryData<Todo[]>(queryKey);
-      queryClient.setQueryData<Todo[]>(queryKey, (old) =>
-        (old ?? []).map((item) =>
+      const previousArchived = queryClient.getQueryData<Todo[]>(archivedKey);
+      const updateItems = (old: Todo[]) =>
+        old.map((item) =>
           item.id === input.id
             ? {
                 ...item,
                 title: input.title,
+                remark: input.remark,
                 assignee: input.assignee,
                 priority: input.priority,
                 due_date: input.due_date,
               }
             : item
-        )
-      );
-      return { previous };
+        );
+      if (previous) queryClient.setQueryData(queryKey, updateItems(previous));
+      if (previousArchived) queryClient.setQueryData(archivedKey, updateItems(previousArchived));
+      return { previous, previousArchived };
     },
     onError: (_err, _vars, ctx) => {
       if (ctx?.previous) {
         queryClient.setQueryData(queryKey, ctx.previous);
+      }
+      if (ctx?.previousArchived) {
+        queryClient.setQueryData([...queryKey, 'archived'], ctx.previousArchived);
       }
     },
     onSettled: () => {

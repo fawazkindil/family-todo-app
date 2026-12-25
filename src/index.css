@@ -24,11 +24,11 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-button, a, input, select { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid #8ab59a;
   outline-offset: 3px;
 }
@@ -65,12 +65,13 @@ button { border: 0; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .field-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--ink); font-size: 12px; font-weight: 700; }
 .optional { font-size: 10px; font-weight: 500; color: var(--muted); }
-.field input, .field select, .edit-input {
+.field input, .field select, .field textarea, .edit-input {
   width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 9px;
   padding: 0 12px; color: var(--ink); background: var(--surface-soft); font-size: 13px;
 }
-.field input::placeholder { color: #a0aca3; }
-.field input:disabled, .field select:disabled, .edit-input:disabled { opacity: .65; }
+.field textarea { padding: 10px 12px; resize: vertical; }
+.field input::placeholder, .field textarea::placeholder { color: #a0aca3; }
+.field input:disabled, .field select:disabled, .field textarea:disabled, .edit-input:disabled { opacity: .65; }
 .field-help { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .form-error { color: #ad5144; font-size: 12px; line-height: 1.5; }
 .small-icon { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: var(--green); background: var(--green-soft); }
@@ -199,6 +200,7 @@ button { border: 0; }
 .sort-button svg { opacity: .6; }
 .task-title { color: var(--ink); font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .task-title.is-completed { color: #a1ada4; text-decoration: line-through; }
+.task-remark { margin-top: 5px; font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .check-button { display: inline-flex; align-items: center; justify-content: center; color: #becbc0; background: transparent; padding: 0; }
 .check-button:hover, .check-done { color: #729f7c; }
 .priority-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: capitalize; }
@@ -213,6 +215,7 @@ button { border: 0; }
 .icon-button-save { color: #5b8b68; }
 .icon-button:disabled { opacity: .45; }
 .edit-input { min-width: 90px; min-height: 36px; padding: 0 8px; }
+.edit-remark { display: block; margin-top: 6px; padding: 8px; resize: vertical; }
 td[data-column="title"] .edit-input { min-width: 130px; }
 .edit-error-row td { color: #ad5144; }
 .table-message { padding: 48px 20px; text-align: center; color: var(--muted); font-size: 13px; }

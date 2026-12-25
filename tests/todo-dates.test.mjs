@@ -31,6 +31,7 @@ const todo = {
   id: '1',
   room_id: 'room',
   title: 'A task',
+  remark: null,
   assignee: null,
   priority: 'medium',
   due_date: null,
@@ -92,6 +93,26 @@ test('shows archived time or an explicit unavailable value', () => {
   assert.match(unavailable, /Completed: Date unavailable/);
   assert.match(unavailable, /Archived: Date unavailable/);
   assert.doesNotMatch(renderTable(todo, 'all'), /Completed:/);
+});
+
+test('shows remarks and editing controls in every task state', () => {
+  for (const [item, filter] of [
+    [todo, 'active'],
+    [{ ...todo, completed: true }, 'completed'],
+    [{ ...todo, completed: true, archived: true }, 'archived'],
+  ]) {
+    const withRemark = { ...item, remark: 'First line\nSecond line' };
+    const html = renderTable(withRemark, filter);
+    assert.match(html, /class="task-remark">First line\nSecond line<\/p>/);
+    assert.match(html, /aria-label="Edit task"/);
+    const edit = renderToStaticMarkup(React.createElement(EditTodoRow, {
+      todo: withRemark, onSave() {}, onCancel() {}, onToggle() {},
+    }));
+    assert.match(edit, /aria-label="Edit task remark"/);
+    assert.match(edit, /First line\nSecond line<\/textarea>/);
+    if (item.archived) assert.doesNotMatch(edit, /aria-label="Mark task as not completed"/);
+  }
+  assert.doesNotMatch(renderTable(todo, 'all'), /class="task-remark"/);
 });
 
 test('persists and clears the completion timestamp with the completed state', async () => {

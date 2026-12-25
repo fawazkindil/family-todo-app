@@ -3,7 +3,8 @@
 A React/Vite PWA for shared task rooms backed by Supabase.
 
 Create a room and share its link with your family. In a room, add and edit
-tasks, filter or sort the list, and mark tasks complete. The room summary
+tasks (including completed and archived tasks), add optional remarks, filter
+or sort the list, and mark tasks complete. The room summary
 shows the total, remaining, and completed task counts. Each task shows its
 creation date and time; completed tasks show when they were completed, and
 archived tasks show when they were archived. Dates and times use the viewer's
@@ -31,6 +32,7 @@ permissions and shared room-name RPCs. Room names are saved in Supabase and
 shown for recently visited rooms on the homepage. You can edit a room's name
 from its room page. The current room-name RPCs allow anyone with the room ID
 to read or change its name; the room PIN does not protect room names.
+Apply `20261225180000_add_todo_remark.sql` before deploying the remark feature.
 
 The `todos` table must have row-level security enabled and a policy that calls
 `public.can_access_room(room_id)` for reads and writes. Deploy the app and
