@@ -33,6 +33,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
     headers.set('Accept', 'application/json');
     if (init.body) headers.set('Content-Type', 'application/json');
     if (roomId) {
+      headers.set('x-room-id', roomId);
       const pin = this.getSavedPin(roomId);
       if (pin) headers.set('x-room-pin', pin);
     }

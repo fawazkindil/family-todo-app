@@ -6,6 +6,7 @@ test('adding a todo accepts an empty successful insert response', async (t) => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async (_url, options) => {
     assert.equal(options.method, 'POST');
     assert.equal(options.headers.get('prefer'), 'return=minimal');
+    assert.equal(options.headers.get('x-room-id'), 'room-id');
     return new Response(null, { status: 201 });
   });
   const repository = new SupabaseFamilyTodoRepository(() => '');

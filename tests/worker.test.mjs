@@ -10,11 +10,12 @@ const env = {
 };
 const ctx = { waitUntil() {} };
 
-test('proxies allowed requests with server credentials and room PIN', async (t) => {
+test('proxies allowed requests with server credentials and room access headers', async (t) => {
   const upstream = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url.href, 'https://example.supabase.co/rest/v1/todos?room_id=eq.test');
     assert.equal(options.headers.get('apikey'), key);
     assert.equal(options.headers.get('authorization'), `Bearer ${key}`);
+    assert.equal(options.headers.get('x-room-id'), 'test-room-id');
     assert.equal(options.headers.get('x-room-pin'), '1234');
     assert.equal(options.headers.get('cookie'), null);
     assert.equal(await new Response(options.body).text(), '{"title":"task"}');
@@ -25,6 +26,7 @@ test('proxies allowed requests with server credentials and room PIN', async (t) 
     method: 'POST',
     headers: {
       'content-type': 'application/json',
+      'x-room-id': 'test-room-id',
       'x-room-pin': '1234',
       apikey: 'untrusted',
       authorization: 'Bearer untrusted',

@@ -10,7 +10,7 @@ export async function proxySupabaseRest(
   upstreamUrl.search = incomingUrl.search;
 
   const headers = new Headers();
-  for (const name of ['accept', 'content-type', 'prefer', 'x-room-pin']) {
+  for (const name of ['accept', 'content-type', 'prefer', 'x-room-id', 'x-room-pin']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

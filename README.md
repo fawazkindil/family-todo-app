@@ -32,10 +32,20 @@ shown for recently visited rooms on the homepage. You can edit a room's name
 from its room page. The current room-name RPCs allow anyone with the room ID
 to read or change its name; the room PIN does not protect room names.
 
-Database grants alone do not secure rooms. Before applying the included
-permissions migration, verify that row-level security is enabled and that
-the database policies enforce the intended room and PIN access for every
-operation. The migration does not create those policies.
+The `todos` table must have row-level security enabled and a policy that calls
+`public.can_access_room(room_id)` for reads and writes. Deploy the app and
+Worker changes before applying
+`20261225171000_bind_todo_access_to_request_room.sql`: it makes that helper
+require an `x-room-id` header matching each row's room, preventing an
+unfiltered request from reading or changing tasks across link-only rooms.
+PIN-protected rooms also require the matching `x-room-pin`.
+
+Room UUIDs are bearer capabilities: anyone who obtains a room link can access
+that room. The public browser app cannot securely distinguish its own requests
+from direct API requests, so room isolation is enforced by Supabase RLS rather
+than by hiding the Worker endpoint. Do not treat CORS, the publishable key, or
+an app-embedded token as authentication. The room-name RPCs likewise allow
+reading or changing a name when the caller knows its UUID.
 
 ## Cloudflare Workers deployment
 
@@ -53,12 +63,10 @@ If the app reports that the task service is not configured, its error identifies
 the missing or invalid runtime setting without displaying its value. Update the
 Worker's runtime settings and select **Deploy** in Cloudflare.
 
-The Worker adds the key to allowed Supabase requests and sends realtime change
-notifications without forwarding its key to the browser. The proxy is public:
-it does not replace RLS or prevent direct access with a previously exposed
-key. Configure and verify RLS and room PIN checks in Supabase; rotate previously
-exposed publishable keys if you want to stop their direct use. Apply suitable
-rate limits to the public API and realtime endpoint.
+The Worker adds the publishable key to allowed Supabase requests and sends
+realtime change notifications without forwarding its key to the browser. The
+proxy is public and does not replace RLS. Apply suitable rate limits to the
+public API and realtime endpoint.
 
 The Wrangler configuration preserves dashboard-managed variables and enables
 the app's `workers.dev` URL. Preview URLs remain disabled. Review your
