@@ -2,7 +2,7 @@ import type { RoomRepository, TodoRepository } from '../../application/ports';
 import type { RoomStatus } from '../../domain/room';
 import type { Todo, TodoInput, TodoUpdate } from '../../domain/todo';
 
-async function parseResponse<T>(response: Response): Promise<T> {
+async function checkResponse(response: Response): Promise<void> {
   if (!response.ok) {
     let message = `Request failed (${response.status}).`;
     try {
@@ -13,6 +13,10 @@ async function parseResponse<T>(response: Response): Promise<T> {
     }
     throw new Error(message);
   }
+}
+
+async function parseResponse<T>(response: Response): Promise<T> {
+  await checkResponse(response);
   if (response.status === 204) return undefined as T;
   return await response.json() as T;
 }
@@ -98,7 +102,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async add(roomId: string, input: TodoInput): Promise<void> {
-    await parseResponse(await this.request('/todos', {
+    await checkResponse(await this.request('/todos', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
@@ -109,7 +113,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async toggle(roomId: string, id: string, completed: boolean, completedAt: string | null): Promise<void> {
-    await parseResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
+    await checkResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({ completed, completed_at: completedAt }),
@@ -117,7 +121,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async update(roomId: string, input: TodoUpdate): Promise<void> {
-    await parseResponse(await this.request(`/todos?id=eq.${encodeURIComponent(input.id)}`, {
+    await checkResponse(await this.request(`/todos?id=eq.${encodeURIComponent(input.id)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
@@ -127,13 +131,13 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async delete(roomId: string, id: string): Promise<void> {
-    await parseResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
+    await checkResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }, roomId));
   }
 
   async archive(roomId: string, id: string): Promise<void> {
-    await parseResponse(await this.request(
+    await checkResponse(await this.request(
       `/todos?id=eq.${encodeURIComponent(id)}&completed=eq.true&archived=eq.false`,
       {
         method: 'PATCH',
@@ -145,7 +149,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async clearCompleted(roomId: string): Promise<void> {
-    await parseResponse(await this.request(
+    await checkResponse(await this.request(
       `/todos?room_id=eq.${encodeURIComponent(roomId)}&completed=eq.true&archived=eq.false`,
       {
         method: 'PATCH',
@@ -157,7 +161,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async restore(roomId: string, id: string): Promise<void> {
-    await parseResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
+    await checkResponse(await this.request(`/todos?id=eq.${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({ archived: false, archived_at: null }),
@@ -165,7 +169,7 @@ export class SupabaseFamilyTodoRepository implements RoomRepository, TodoReposit
   }
 
   async deleteArchived(roomId: string, id: string): Promise<void> {
-    await parseResponse(await this.request(
+    await checkResponse(await this.request(
       `/todos?id=eq.${encodeURIComponent(id)}&archived=eq.true`,
       { method: 'DELETE' },
       roomId,
